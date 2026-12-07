@@ -471,6 +471,23 @@ func TestIsInterface(t *testing.T) {
 	tt.Check(!markers.HasInterface(nil, (*net.Error)(nil)))
 }
 
+func TestTypeAndInterfaceInMultiError(t *testing.T) {
+	base := &testError{msg: "match"}
+	unrelated := errors.New("unrelated")
+	wrapped := pkgErr.Wrap(base, "with cause")
+	nested := pkgErr.Wrap(errors.Join(unrelated, fmt.Errorf("%w; %w", unrelated, wrapped)), "outer")
+
+	if !markers.HasType(nested, (*testError)(nil)) {
+		t.Error("HasType did not find the concrete type in a multi-error")
+	}
+	if !markers.HasInterface(nested, (*testErrorInterface)(nil)) {
+		t.Error("HasInterface did not find the interface in a multi-error")
+	}
+	if markers.HasType(nested, (*net.AddrError)(nil)) || markers.HasInterface(nested, (*net.Error)(nil)) {
+		t.Error("unexpected match for an unrelated type or interface")
+	}
+}
+
 // This test is used in the RFC.
 func TestLocalLocalEquivalence(t *testing.T) {
 	tt := testutils.T{T: t}
