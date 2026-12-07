@@ -112,25 +112,38 @@ func tryDelegateToIsMethod(err, reference error) bool {
 }
 
 // HasType returns true iff err contains an error whose concrete type
-// matches that of referenceType.
+// matches that of referenceType. It searches all branches of multi-errors.
 func HasType(err error, referenceType error) bool {
 	typ := reflect.TypeOf(referenceType)
-	_, isType := If(err, func(err error) (interface{}, bool) {
-		return nil, reflect.TypeOf(err) == typ
+	return hasMatchingError(err, func(err error) bool {
+		return reflect.TypeOf(err) == typ
 	})
-	return isType
 }
 
 // HasInterface returns true if err contains an error which implements the
 // interface pointed to by referenceInterface. The type of referenceInterface
 // must be a pointer to an interface type. If referenceInterface is not a
-// pointer to an interface, this function will panic.
+// pointer to an interface, this function will panic. It searches all branches
+// of multi-errors.
 func HasInterface(err error, referenceInterface interface{}) bool {
 	iface := getInterfaceType("HasInterface", referenceInterface)
-	_, isType := If(err, func(err error) (interface{}, bool) {
-		return nil, reflect.TypeOf(err).Implements(iface)
+	return hasMatchingError(err, func(err error) bool {
+		return reflect.TypeOf(err).Implements(iface)
 	})
-	return isType
+}
+
+func hasMatchingError(err error, matches func(error) bool) bool {
+	for c := err; c != nil; c = errbase.UnwrapOnce(c) {
+		if matches(c) {
+			return true
+		}
+		for _, cause := range errbase.UnwrapMulti(c) {
+			if hasMatchingError(cause, matches) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 func getInterfaceType(context string, referenceInterface interface{}) reflect.Type {

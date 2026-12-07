@@ -35,13 +35,14 @@ import "github.com/cockroachdb/errors/markers"
 func Is(err, reference error) bool { return markers.Is(err, reference) }
 
 // HasType returns true iff err contains an error whose concrete type
-// matches that of referenceType.
+// matches that of referenceType. It searches all branches of multi-errors.
 func HasType(err, referenceType error) bool { return markers.HasType(err, referenceType) }
 
 // HasInterface returns true if err contains an error which implements the
 // interface pointed to by referenceInterface. The type of referenceInterface
 // must be a pointer to an interface type. If referenceInterface is not a
-// pointer to an interface, this function will panic.
+// pointer to an interface, this function will panic. It searches all branches
+// of multi-errors.
 func HasInterface(err error, referenceInterface interface{}) bool {
 	return markers.HasInterface(err, referenceInterface)
 }
